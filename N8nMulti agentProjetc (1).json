@@ -1,0 +1,284 @@
+{
+  "name": "N8nMulti agentProjetc",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "264aadbf-e2a3-4a61-8177-58820869d6df",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4b54683a-44c0-49c7-b315-415d621c0b9b",
+              "name": "topic",
+              "value": "machine learning fairness",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "26a0a782-eb56-4eb4-84d6-876811a39047",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "url": "=https://export.arxiv.org/api/query?search_query=all={{$json[\"topic\"]}}&start=0&max_results=3",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "92730f79-14e5-4e06-b77a-e6df561f64dd",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "e2d81dd9-999d-4a1b-9861-5c05ad647404",
+      "name": "XML"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "OPEN_AI_API"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4\",\n  \"max_tokens\": 150,\n  \"temperature\": 0.5,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"You are an AI research assistant. Summarize the following research paper abstract in 2-3 sentences in clear, simple language.\\n\\nTitle: Procedural Fairness and Its Relationship with Distributive Fairness in\\nMachine Learning\\n\\nAbstract: Fairness in machine learning (ML) has garnered significant attention in\\nrecent years. While existing research has predominantly focused on the\\ndistributive fairness of ML models, there has been limited exploration of\\nprocedural fairness. This paper proposes a novel method to achieve procedural\\nfairness during the model training phase. The effectiveness of th\"\n    }\n  ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1328,
+        -48
+      ],
+      "id": "c7c349e7-ce3a-4d41-b627-b5df08c332b6",
+      "name": "HTTP Request1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PDjZrpxYpxUcScqC",
+          "name": "Header Auth account 2"
+        },
+        "httpBearerAuth": {
+          "id": "R4NvGLaTyFrtJKdm",
+          "name": "Bearer Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Assume input data contains the JSON you showed\nconst feed = items[0].json.feed;\n\n// Select the entry you want to summarize, for example, entry at index 1\nconst paper = feed.entry[1];\n\n// Prepare OpenAI request body\nconst openaiPayload = {\n  model: \"gpt-4\",\n  max_tokens: 150,\n  temperature: 0.5,\n  messages: [\n    {\n      role: \"user\",\n      content: `You are an AI research assistant. Summarize the following research paper abstract in 2-3 sentences in clear, simple language.\n\nTitle: ${paper.title}\n\nAbstract: ${paper.summary}`\n    }\n  ]\n};\n\n// Return this as JSON output of the function node\nreturn [\n  {\n    json: openaiPayload\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        0
+      ],
+      "id": "bfa6aa2d-097a-451a-87ab-b36b556b5a70",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "jsCode": "// input data from previous node (e.g., HTTP Request node)\nconst response = items[0].json;\n\n// OpenAI API response puts the completion text here:\nconst summary = response.choices && response.choices[0] && response.choices[0].message && response.choices[0].message.content;\n\nif (!summary) {\n  throw new Error(\"No summary found in the response\");\n}\n\n// Return the summary as output from this Function node\nreturn [\n  {\n    json: {\n      summary: summary,\n    },\n  },\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        -16
+      ],
+      "id": "aafc6783-0e0f-471b-8cb2-1051e67b44d7",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "pageId": {
+          "__rl": true,
+          "value": "24122628495680d6a203f7bf6a2e19f2",
+          "mode": "id"
+        },
+        "title": "AI Summary: Fairness in ML",
+        "blockUi": {
+          "blockValues": [
+            {
+              "textContent": "={{ $json.blocks[1].paragraph.text[0].text.content }}"
+            },
+            {}
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1952,
+        -16
+      ],
+      "id": "a56561a8-cf3d-4ed4-a02f-19cd78703527",
+      "name": "Create a page",
+      "credentials": {
+        "notionApi": {
+          "id": "Ws9C1OBJ1WptofFg",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const summaryText = $json[\"summary\"] || \"No summary available\";\n\nconst blocks = [\n  {\n    object: \"block\",\n    type: \"heading_2\",\n    heading_2: {\n      text: [\n        {\n          type: \"text\",\n          text: {\n            content: \"Paper Summary\",\n          },\n        },\n      ],\n    },\n  },\n  {\n    object: \"block\",\n    type: \"paragraph\",\n    paragraph: {\n      text: [\n        {\n          type: \"text\",\n          text: {\n            content: summaryText,\n          },\n        },\n      ],\n    },\n  },\n];\n\nreturn [\n  {\n    json: {\n      blocks,\n    },\n  },\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        -16
+      ],
+      "id": "15f0cd82-4f3d-4080-b9d9-87ce136f36bf",
+      "name": "Code2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "XML": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Code2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code2": {
+      "main": [
+        [
+          {
+            "node": "Create a page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "0e4018d8-08ba-45c2-a247-77e1c8a1c4a2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "065a52ee7d1e704b05384c45c09a961100f7bc98dd240dfc8af4fae41f2c6bbe"
+  },
+  "id": "JcEZc3Ns8YhIFcZ8",
+  "tags": []
+}
